@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Spielstand (wird beim Spielen erzeugt)
+savegame.json
+options.json
+
+# Editoren / Betriebssystem
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Referenzbild (nicht eigene Rechte)
+reference/
