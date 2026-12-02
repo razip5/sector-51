@@ -14,13 +14,19 @@ Speicherstand-Versionen:
     2 – 4 Level, mit Journal
 Alte Stände werden beim Laden automatisch umgewandelt (Migration). Unbekannte
 oder kaputte Einträge werden aussortiert, damit das Spiel nie abstürzt.
+
+Wo gespeichert wird:
+    am PC        -> JSON-Dateien neben dem Code (savegame.json, options.json)
+    im Browser   -> localStorage des Browsers (bleibt nach dem Schließen erhalten)
 """
 import json
 import os
 
 from inventory import Inventory
 from items import ITEMS
-from settings import LEVEL_FILES, OPTIONS_FILE, SAVE_FILE
+from settings import IS_WEB, LEVEL_FILES, OPTIONS_FILE, SAVE_FILE
+
+WEB_KEY_PREFIX = "sector51/"   # Schlüssel im localStorage, z. B. "sector51/savegame.json"
 
 SAVE_VERSION = 2
 
@@ -94,11 +100,51 @@ def migrate(values):
     return values
 
 
+# ---------------------------------------------------------------------------
+# Speicherort: Datei (PC) oder localStorage (Browser)
+# ---------------------------------------------------------------------------
+def _local_storage():
+    """Der localStorage des Browsers (nur unter pygbag vorhanden)."""
+    import platform   # unter pygbag: Zugriff auf JavaScript (window, document, ...)
+    return platform.window.localStorage
+
+
+def _web_key(path):
+    return WEB_KEY_PREFIX + os.path.basename(path)
+
+
+def _read_text(path):
+    """Liest gespeicherten Text. Gibt None zurück, wenn es nichts gibt."""
+    if IS_WEB:
+        try:
+            text = _local_storage().getItem(_web_key(path))
+        except Exception as error:   # JavaScript-Fehler, z. B. Speicher blockiert
+            raise OSError(str(error)) from error
+        return None if text is None else str(text)
+    if not os.path.exists(path):
+        return None
+    with open(path, "r", encoding="utf-8") as file:
+        return file.read()
+
+
+def _write_text(path, text):
+    if IS_WEB:
+        try:
+            _local_storage().setItem(_web_key(path), text)
+        except Exception as error:   # z. B. privates Fenster oder Speicher voll
+            raise OSError(str(error)) from error
+        return
+    with open(path, "w", encoding="utf-8") as file:
+        file.write(text)
+
+
+# ---------------------------------------------------------------------------
+# Spielstand
+# ---------------------------------------------------------------------------
 def save_game(data, path=SAVE_FILE):
-    """Schreibt den Spielstand in eine JSON-Datei. Gibt True bei Erfolg zurück."""
+    """Schreibt den Spielstand als JSON. Gibt True bei Erfolg zurück."""
     try:
-        with open(path, "w", encoding="utf-8") as file:
-            json.dump(data.to_dict(), file, indent=2, ensure_ascii=False)
+        _write_text(path, json.dumps(data.to_dict(), indent=2, ensure_ascii=False))
         return True
     except OSError as error:
         print("Speichern fehlgeschlagen:", error)
@@ -107,11 +153,11 @@ def save_game(data, path=SAVE_FILE):
 
 def load_game(path=SAVE_FILE):
     """Lädt einen Spielstand. Gibt None zurück, wenn es keinen (gültigen) gibt."""
-    if not os.path.exists(path):
-        return None
     try:
-        with open(path, "r", encoding="utf-8") as file:
-            values = json.load(file)
+        text = _read_text(path)
+        if text is None:
+            return None
+        values = json.loads(text)
         if not isinstance(values, dict):
             return None
         return GameData.from_dict(values)
@@ -121,7 +167,10 @@ def load_game(path=SAVE_FILE):
 
 
 def save_exists(path=SAVE_FILE):
-    return os.path.exists(path)
+    try:
+        return _read_text(path) is not None
+    except OSError:
+        return False
 
 
 # ---------------------------------------------------------------------------
@@ -129,8 +178,8 @@ def save_exists(path=SAVE_FILE):
 # ---------------------------------------------------------------------------
 def load_options(path=OPTIONS_FILE):
     try:
-        with open(path, "r", encoding="utf-8") as file:
-            values = json.load(file)
+        text = _read_text(path)
+        values = json.loads(text) if text is not None else {}
         return values if isinstance(values, dict) else {}
     except (OSError, ValueError):
         return {}
@@ -138,7 +187,6 @@ def load_options(path=OPTIONS_FILE):
 
 def save_options(options, path=OPTIONS_FILE):
     try:
-        with open(path, "w", encoding="utf-8") as file:
-            json.dump(options, file, indent=2)
+        _write_text(path, json.dumps(options, indent=2))
     except OSError as error:
         print("Einstellungen konnten nicht gespeichert werden:", error)

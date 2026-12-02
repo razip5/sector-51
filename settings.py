@@ -5,6 +5,7 @@ Alle wichtigen Zahlen (Auflösung, Physik, Tasten, Farben) stehen hier an einer
 Stelle. Wer z. B. die Sprunghöhe ändern möchte, muss nur hier etwas anpassen.
 """
 import os
+import sys
 
 import pygame
 
@@ -12,6 +13,8 @@ import pygame
 # Fenster und Darstellung
 # ---------------------------------------------------------------------------
 TITLE = "Sector 51"
+# True, wenn das Spiel im Browser läuft (pygbag / WebAssembly)
+IS_WEB = sys.platform == "emscripten"
 WIDTH = 360          # interne Auflösung (Breite in Pixeln)
 HEIGHT = 240         # interne Auflösung (Höhe in Pixeln)
 MAX_SCALE = 4        # maximaler ganzzahliger Vergrößerungsfaktor des Fensters

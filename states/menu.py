@@ -9,7 +9,7 @@ import assets_gen
 import audio
 from savegame import load_game, save_exists
 from settings import (COLOR_ACCENT, COLOR_ALIEN, COLOR_GOLD, COLOR_TEXT, COLOR_TEXT_DIM, HEIGHT,
-                      KEYS_CONFIRM, KEYS_DOWN, KEYS_PAUSE, KEYS_UP, LEVEL_FILES, WIDTH)
+                      IS_WEB, KEYS_CONFIRM, KEYS_DOWN, KEYS_PAUSE, KEYS_UP, LEVEL_FILES, WIDTH)
 from states.base import State
 from ui.pixel_font import draw_text
 from ui.widgets import draw_controls
@@ -24,7 +24,9 @@ class MenuState(State):
         self.options = ["Neues Spiel"]
         if save_exists():
             self.options.append("Fortsetzen")
-        self.options += ["Steuerung", "Beenden"]
+        self.options.append("Steuerung")
+        if not IS_WEB:   # im Browser schließt man einfach den Tab
+            self.options.append("Beenden")
         self.index = 1 if "Fortsetzen" in self.options else 0
         self.show_controls = False
         self.time = 0.0
@@ -50,7 +52,7 @@ class MenuState(State):
         elif event.key in KEYS_CONFIRM:
             audio.play("menu_select")
             self.select(self.options[self.index])
-        elif event.key in KEYS_PAUSE:
+        elif event.key in KEYS_PAUSE and not IS_WEB:
             self.game.quit()
 
     def select(self, option):

@@ -5,6 +5,10 @@ __pycache__/
 venv/
 env/
 
+# Browser-Build (pygbag)
+build/
+dist/
+
 # Spielstand (wird beim Spielen erzeugt)
 savegame.json
 options.json

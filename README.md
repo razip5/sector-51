@@ -18,7 +18,17 @@ Gelände, arbeitest dich durch vier Ebenen in die Tiefe und schaltest das Signal
 
 Ausführlich: siehe `docs/Sector51_Spielanleitung.pdf`.
 
-## Installation und Start
+## Im Browser spielen (ohne Installation)
+
+**https://razip5.github.io/sector-51/**
+
+Link öffnen, warten bis das Spiel geladen ist (beim ersten Mal einige Sekunden),
+einmal ins Bild klicken, fertig. Läuft in aktuellen Versionen von Chrome, Edge,
+Firefox und Safari. Eine **Tastatur** wird benötigt.
+Der Spielstand wird im Browser gespeichert (bleibt nach dem Schließen erhalten,
+gilt aber nur für diesen Browser auf diesem Gerät).
+
+## Installation und Start am PC
 
 Voraussetzung: **Python 3.11 oder neuer**.
 
@@ -40,7 +50,7 @@ Benötigt werden `pygame` (Grafik, Eingabe, Ton) und `numpy` (Klangerzeugung).
 | J                      | Journal: alle gefundenen Hinweise              |
 | M                      | Ton aus / an                                   |
 | ESC                    | Pause (Speichern, Lautstärke, Steuerung)       |
-| F11                    | Vollbild an/aus                                |
+| F11                    | Vollbild an/aus (im Browser: Vollbild der Seite) |
 
 ## Die vier Ebenen
 
@@ -157,6 +167,31 @@ regnet es nicht durch Dächer.
 Sinuswellen, gefiltertem Rauschen (FFT) und Hüllkurven berechnet, es gibt keine
 Audiodateien. Ambient-Schleifen sind nahtlos, weil FFT-gefiltertes Rauschen
 periodisch ist. Fehlt das Audiogerät, läuft das Spiel stumm weiter.
+
+## Browser-Version (pygbag)
+
+Die Browser-Version entsteht mit [pygbag](https://pypi.org/project/pygbag/): Es
+packt den unveränderten Python-Code und lädt im Browser ein Python 3.12 als
+WebAssembly samt pygame-ce und numpy. Damit das klappt, gibt es nur wenige
+Besonderheiten im Code:
+
+- Die Hauptschleife (`Game.run` in `game.py`) ist `async` und gibt mit
+  `await asyncio.sleep(0)` nach jedem Bild kurz an den Browser ab.
+- `settings.IS_WEB` ist im Browser `True`. Dann speichert `savegame.py` in den
+  `localStorage` des Browsers statt in Dateien, und „Beenden“ fehlt im Menü.
+- Die benötigten Pakete stehen im `# /// script`-Block oben in `main.py`.
+- Code muss mit **Python 3.12** laufen (keine neueren Sprachfeatures nutzen).
+
+**Veröffentlichen:** Bei jedem Push auf `main` baut GitHub Actions
+(`.github/workflows/pages.yml`) die Seite und stellt sie auf GitHub Pages.
+Einmalig muss unter *Settings → Pages → Source* „GitHub Actions“ gewählt sein.
+
+**Lokal testen:**
+
+```bash
+pip install pygbag
+pygbag .          # dann http://localhost:8000 öffnen
+```
 
 ## Neues Level hinzufügen
 

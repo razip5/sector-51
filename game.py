@@ -8,11 +8,13 @@ Spielzustände (States) liegen auf einem Stapel (Stack):
 Nur der oberste Zustand bekommt Eingaben und wird aktualisiert. Gezeichnet
 werden alle Zustände ab dem obersten, der nicht durchsichtig ("Overlay") ist.
 """
+import asyncio
+
 import pygame
 
 import audio
 from savegame import GameData, load_options, save_options
-from settings import FPS, HEIGHT, KEYS_MUTE, MAX_SCALE, TITLE, WIDTH
+from settings import FPS, HEIGHT, IS_WEB, KEYS_MUTE, MAX_SCALE, TITLE, WIDTH
 
 
 class Game:
@@ -45,12 +47,17 @@ class Game:
     @staticmethod
     def _best_scale():
         """Größter ganzzahliger Faktor, bei dem das Fenster noch auf den Bildschirm passt."""
+        if IS_WEB:
+            # Im Browser skaliert pygbag die Canvas selbst auf die Fenstergröße.
+            return 3
         info = pygame.display.Info()
         scale = min(info.current_w // WIDTH, (info.current_h - 80) // HEIGHT)
         return max(1, min(MAX_SCALE, scale))
 
     def toggle_fullscreen(self):
         """Wechselt zwischen Fenster und Vollbild (Taste F11)."""
+        if IS_WEB:
+            return   # im Browser übernimmt F11 der Browser selbst
         self.fullscreen = not self.fullscreen
         if self.fullscreen:
             self.window = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
@@ -93,7 +100,7 @@ class Game:
     # ------------------------------------------------------------------
     # Hauptschleife
     # ------------------------------------------------------------------
-    def run(self):
+    async def run(self):
         """Die Spielschleife: Eingaben -> Aktualisieren -> Zeichnen."""
         while self.running:
             # dt = vergangene Zeit seit dem letzten Bild in Sekunden.
@@ -115,6 +122,7 @@ class Game:
             if self.top_state:
                 self.top_state.update(dt)
             self.draw()
+            await asyncio.sleep(0)   # Browser kurz arbeiten lassen (am PC ohne Wirkung)
         pygame.quit()
 
     def draw(self):
